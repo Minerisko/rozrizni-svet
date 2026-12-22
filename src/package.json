@@ -1,0 +1,20 @@
+{
+  "name": "rozrizni-svet",
+  "scripts": {
+    "test": "node --test ../test/*.mjs",
+    "build": "node build.mjs",
+    "data": "node data.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "all-the-cities": "^3.1.0",
+    "d3-geo": "^3.1.2",
+    "esbuild": "^0.28.2",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.5",
+    "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
+    "topojson-simplify": "^3.0.3"
+  },
+  "type": "module"
+}

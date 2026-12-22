@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rozřízni svět</title>
+<meta name="description" content="Zeměpisná hra: krájej slepé mapy skalpelem a předháněj se s kámoši o body.">
+<meta name="theme-color" content="#f7a9c9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f7a9c9'/%3E%3Cpath d='M5 6h13L9 26H5z' fill='%232447d6'/%3E%3Cpath d='M22 6h5v20H13z' fill='%232447d6'/%3E%3C/svg%3E">
+<style>
+/*FONTS*/
+:root{--mat:#f7a9c9;--grid:rgba(255,255,255,.42);--ink:#1b1433;--soft:#574a6e;--blue:#2447d6;--yellow:#ffd92e;--line:#ddd3e4}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{color:var(--ink);font:500 17px/1.45 Archivo,system-ui,sans-serif;overscroll-behavior:none;
+background:linear-gradient(var(--grid) 2px,transparent 2px) 0 0/100% 160px,linear-gradient(90deg,var(--grid) 2px,transparent 2px) 0 0/160px 100%,linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/32px 100%,var(--mat)}
+h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;padding:8px 20px;border:2.5px solid var(--ink);border-radius:6px;background:#fff;font-weight:700}
+button:hover{background:#f0eaf5}
+button.main{background:var(--ink);color:#fff}button.main:hover{background:#3a2d63}
+button:disabled{opacity:.4;cursor:default}
+button.quiet{border:0;background:none;padding:8px 6px;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input{width:100%;min-height:48px;padding:8px 12px;border:2.5px solid var(--ink);border-radius:6px;background:#fff}
+label{font-weight:700}
+main>section{min-height:100dvh}
+.sheet{background:#fff;border-radius:4px;padding:28px;box-shadow:0 6px 14px rgba(60,10,45,.28)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{padding:10px 14px;background:var(--yellow);border-radius:4px;font-weight:600}
+
+#home{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:24px 48px;padding:max(28px,4vh) clamp(16px,5vw,80px);align-items:center}
+#home>div{display:grid;gap:20px}
+/* nadpis rozříznutý jedním řezem */
+h1{position:relative;font-size:clamp(54px,7.2vw,104px);line-height:.88;font-weight:900;font-stretch:125%;letter-spacing:-.045em}
+h1 span{display:block}
+h1 .t{clip-path:polygon(-5% -.2em,105% -.2em,105% .34em,-5% .66em);transform:translate(.07em,-.035em)}
+h1 .b{position:absolute;inset:0;clip-path:polygon(-5% .66em,105% .34em,105% 115%,-5% 115%);transform:translate(-.03em,.035em)}
+.lead{font-size:20px;line-height:1.4;text-wrap:pretty}
+#home .sheet{display:grid;gap:16px}
+#joinForm{display:flex;gap:10px}#join{text-transform:uppercase;letter-spacing:.14em;font-weight:700}#join::placeholder{letter-spacing:0;text-transform:none;font-weight:500;color:#6b6080}
+#joinForm button{white-space:nowrap}#home .row button{flex:1 1 auto}
+#rules,#best{font-size:15.5px;color:var(--ink)}
+#demo{width:100%;height:min(74vh,720px)}
+#dareList li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+b,td,#time,#points,#got,em{font-variant-numeric:tabular-nums}
+
+#connecting,#lobby,#end{display:grid;place-items:center;padding:20px}
+#lobby .sheet,#end .sheet,#connecting .sheet{width:100%;max-width:520px;display:grid;gap:16px}
+#end .sheet{max-width:820px}
+#code{font-size:88px;line-height:1;font-weight:900;font-stretch:125%;letter-spacing:.02em}
+#players li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-weight:700}
+#players small{font-weight:500;color:var(--soft)}
+#verdict{font-size:clamp(38px,7vw,64px);line-height:1;font-weight:900;font-stretch:120%;letter-spacing:-.03em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child{text-align:left}thead th{color:var(--soft);font-weight:600;font-size:15px}
+.sum{font-weight:800}.me{background:#fff3b0}
+
+#game{height:100dvh;display:grid;grid-template-rows:auto 6px minmax(0,1fr) auto}
+header{background:#fff;padding:12px clamp(14px,3vw,36px) 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px}
+#where{align-self:center;font-size:15px;font-weight:600;color:var(--soft)}
+#task{display:grid;gap:8px}
+h2{font-size:clamp(20px,2.3vw,30px);line-height:1.12;font-weight:800;font-stretch:105%;letter-spacing:-.015em;text-wrap:balance}
+.hint{font-size:15px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips li{padding:2px 10px;border:2.5px solid var(--ink);border-radius:20px;font-weight:700}
+.chips .b{background:var(--yellow);border-radius:4px}
+.nums{display:grid;grid-template-columns:auto auto;gap:0 22px;text-align:right;align-content:start}
+.nums small{font-size:14px;color:var(--soft);font-weight:600}
+#time,#points{font-size:clamp(28px,3.4vw,44px);line-height:1;font-weight:900;font-stretch:115%}
+#time{min-width:2ch}.hurry #time{color:#c4261d}
+.menu{display:flex;justify-content:flex-end;gap:12px}.menu button{min-height:32px;padding:2px;font-size:14px}
+#track{background:#fff}#bar{height:6px;background:var(--ink);transform-origin:left}.hurry #bar{background:#c4261d}
+[data-phase=reveal] #bar,[data-phase=reveal] .clock{visibility:hidden}
+#stage{position:relative;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline-offset:-5px}
+[data-phase=reveal] #map{cursor:default}
+#tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:92%;padding:8px 14px;background:var(--ink);color:#fff;border-radius:4px;pointer-events:none;font-weight:600;text-align:center}
+footer{padding:12px clamp(14px,3vw,36px) max(12px,env(safe-area-inset-bottom))}
+#tools{display:flex;gap:10px;justify-content:center}
+#tools button{white-space:nowrap}#go{min-width:190px;font-size:19px}
+#double[aria-pressed=true]{background:var(--yellow)}
+#wait{text-align:center;font-weight:700;padding:11px 0}
+#result{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(260px,400px) auto;gap:10px 28px;align-items:center;background:#fff;margin:-12px calc(-1*clamp(14px,3vw,36px)) calc(-1*max(12px,env(safe-area-inset-bottom)));padding:14px clamp(14px,3vw,36px) max(14px,env(safe-area-inset-bottom))}
+#got{font-size:clamp(38px,5vw,64px);line-height:1;font-weight:900;font-stretch:115%;letter-spacing:-.03em}
+#say{font-size:18px;font-weight:700;line-height:1.3;text-wrap:pretty}#gain{font-size:15px;color:var(--soft)}
+#rows{max-height:168px;overflow:auto;display:grid;gap:4px;padding:3px}
+#rows button{width:100%;min-height:38px;padding:4px 10px;display:flex;gap:10px;align-items:center;border-width:2px;border-color:transparent;font-weight:600;text-align:left}
+#rows button[aria-pressed=true]{border-color:var(--ink)}
+#rows i{width:12px;height:12px;border-radius:50%;flex:none}#rows span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows em{font-style:normal;color:var(--soft)}
+#rows .ideal{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:900px){#home{grid-template-columns:minmax(0,1fr)}#demo{height:46vh}
+#result{grid-template-columns:auto minmax(0,1fr)}#rows{grid-column:1/-1;max-height:132px}#next,#hostwait{grid-column:1/-1}}
+@media (max-width:560px){header{gap:4px 12px;padding-top:8px}.nums{gap:0 12px}#where{align-self:center;align-self:center}.chips li{padding:0 8px;font-size:15px}
+.sheet{padding:20px}button{padding:8px 14px}#go{min-width:0;flex:1}#tools{gap:8px}#code{font-size:68px}}
+@media (max-height:520px) and (min-width:561px){h2{font-size:19px}footer{padding-top:6px}}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <div>
+    <h1 aria-label="Rozřízni svět"><span class="t" aria-hidden="true">Rozřízni svět</span><span class="b" aria-hidden="true">Rozřízni svět</span></h1>
+    <p class="lead">Dostaneš slepou mapu a skalpel. Odděl Varšavu od Vídně, rozpůl Kanadu podle počtu lidí, odkroj z Alžírska co největší kus prázdna.</p>
+    <p id="note" class="note" role="status" hidden></p>
+    <div class="sheet">
+      <div id="dare" hidden><p><b>Máš výzvu! Stejné mapy, porazíš je?</b></p><ol id="dareList"></ol><p style="margin-top:12px"><button id="accept" class="main">Přijmout výzvu</button></p></div>
+      <div><label for="name">Jméno</label><input id="name" maxlength="16" autocomplete="nickname" placeholder="Hráč"></div>
+      <div class="row"><button id="host" class="main">Založit místnost</button><button id="solo">Hrát sám za sebe</button><button id="daily">Mapy dne</button></div>
+      <form id="joinForm"><input id="join" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="Kód místnosti" placeholder="Kód od kámoše"><button>Připojit se</button></form>
+    </div>
+    <p id="rules"></p><p id="best" hidden></p>
+  </div>
+  <canvas id="demo" role="img" aria-label="Ukázka: mapa se rozřízne na kusy a ukážou se města"></canvas>
+</section>
+
+<section id="connecting" hidden><div class="sheet"><p class="lead" role="status">Navazuje se spojení…</p><p><button data-home>Zrušit</button></p></div></section>
+
+<section id="lobby" hidden><div class="sheet">
+  <p>Kód místnosti</p><p id="code"></p>
+  <div class="row"><button id="roomShare">Poslat pozvánku</button></div>
+  <input id="roomLink" readonly aria-label="Odkaz do místnosti"><p id="roomCopied" role="status"></p>
+  <ul id="players" aria-label="Hráči"></ul>
+  <p id="lobbyWait">Hru spustí hostitel.</p>
+  <div class="row"><button id="start" class="main">Začít hru</button><button class="quiet" data-home>Odejít</button></div>
+</div></section>
+
+<section id="game" hidden>
+  <header>
+    <p id="where"></p>
+    <div class="menu"><button id="mute" class="quiet"></button><button id="quit" class="quiet">Konec</button></div>
+    <div id="task" aria-live="polite"></div>
+    <div class="nums"><small class="clock">Čas</small><small>Body</small><div id="time" class="clock"></div><div id="points"></div></div>
+  </header>
+  <div id="track"><div id="bar"></div></div>
+  <div id="stage"><canvas id="map" tabindex="0" role="application" aria-label="Mapa. Klávesa N přidá řez, šipky ho posunou, Shift a šipky otočí, Enter řízne."></canvas><p id="tip">Táhni přes mapu a nakresli řez. Konce pak můžeš posouvat.</p></div>
+  <footer>
+    <div id="tools"><button id="undo">Zpět</button><button id="double" aria-pressed="false" title="Jednou za hru, zapni před říznutím" aria-label="Dvojnásobek bodů, jednou za hru">Body ×2</button><button id="go" class="main">Říznout</button></div>
+    <p id="wait" role="status" hidden></p>
+    <div id="result" hidden><p id="got"></p><div role="status"><p id="say"></p><p id="gain"></p></div><ul id="rows" aria-label="Pořadí, klepnutím ukážeš řez hráče"></ul><button id="next" class="main">Další kolo</button><p id="hostwait">Další kolo spustí hostitel.</p></div>
+  </footer>
+</section>
+
+<section id="end" hidden><div class="sheet">
+  <h2 id="verdict"></h2><p id="record"></p>
+  <div class="scroll"><table id="table"></table></div>
+  <div class="row"><button id="share" class="main">Vyzvat kámoše odkazem</button><button id="again">Nová hra</button><button class="quiet" data-home>Domů</button></div>
+  <input id="link" readonly aria-label="Odkaz s výzvou" hidden><p id="copied" role="status"></p>
+</div></section>
+</main>
+<script>/*APP*/</script>
+</body>
+</html>
